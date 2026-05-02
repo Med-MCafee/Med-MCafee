@@ -1,0 +1,23 @@
+{
+  "name": "syswatch",
+  "version": "1.0.0",
+  "description": "Real-time desktop system monitor built with Electron, SQLite, and Chart.js",
+  "main": "main.js",
+  "author": "SysWatch",
+  "license": "ISC",
+  "type": "commonjs",
+  "scripts": {
+    "start":   "electron .",
+    "rebuild": "electron-rebuild -f -w better-sqlite3"
+  },
+  "dependencies": {
+    "better-sqlite3":   "^12.9.0",
+    "systeminformation": "^5.31.5",
+    "electron":         "^41.5.0"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.0.4",
+    "electron-rebuild":  "^3.2.9"
+  }
+}
+

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self';
+             script-src 'self' https://cdn.jsdelivr.net;
+             style-src 'self' https://fonts.googleapis.com 'unsafe-inline';
+             font-src https://fonts.gstatic.com;
+             media-src 'self';
+             img-src 'self' data:;"/>
+  <title>SysWatch – System Monitor</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Alert Banner -->
+  <div class="alert-banner" id="alert-banner" role="alert">
+    <span class="alert-icon">⚠️</span>
+    <span class="alert-msg" id="alert-msg">High resource usage</span>
+    <button class="alert-close" id="alert-close">✕</button>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">⚡</div>
+      <span class="brand-name">SysWatch</span>
+      <button class="theme-btn" id="theme-btn" title="Toggle theme">🌙</button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-view="dashboard"><span class="nav-icon">📊</span><span>Dashboard</span></button>
+      <button class="nav-item" data-view="insights"><span class="nav-icon">💡</span><span>Insights</span></button>
+      <button class="nav-item" data-view="processes"><span class="nav-icon">⚙️</span><span>Processes</span></button>
+      <button class="nav-item" data-view="network"><span class="nav-icon">🌐</span><span>Network</span></button>
+      <button class="nav-item" data-view="disk"><span class="nav-icon">💾</span><span>Disk</span></button>
+      <button class="nav-item" data-view="gpu"><span class="nav-icon">🎮</span><span>GPU</span></button>
+    </nav>
+
+    <!-- Battery widget -->
+    <div class="battery-widget" id="battery-widget" style="display:none">
+      <span id="bat-icon">🔋</span>
+      <div class="bat-info">
+        <div class="bat-pct" id="bat-pct">--%</div>
+        <div class="bat-time" id="bat-time"></div>
+      </div>
+      <div class="bat-bar-wrap"><div class="bat-bar" id="bat-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="live-badge"><span class="live-dot"></span>Live</div>
+      <span class="clock" id="clock">--:--:--</span>
+      <button class="mute-btn" id="mute-btn" title="Toggle sound">🔊</button>
+    </div>
+  </aside>
+
+  <!-- Content -->
+  <main class="content">
+
+    <!-- ═══ DASHBOARD ══════════════════════════════════════ -->
+    <div class="view active" id="view-dashboard">
+      <div class="view-header"><h2 class="view-title">Dashboard</h2></div>
+      <div class="monitor-grid">
+
+        <div class="metric-card cpu" id="cpu-card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <div class="card-icon">🖥️</div>
+              <div><div class="card-label">CPU Usage</div><div class="card-sub">Processor load</div></div>
+            </div>
+            <span class="status-pill" id="cpu-status">Normal</span>
+          </div>
+          <div class="metric-value-wrap"><span class="metric-val" id="cpu-value">--</span><span class="metric-unit">%</span></div>
+          <div class="progress-wrap"><div class="progress-bar" id="cpu-bar" style="width:0%"></div></div>
+          <div class="chart-wrap"><canvas id="cpu-chart"></canvas></div>
+          <div class="stats-row">
+            <div class="stat-item"><span class="stat-label">Peak</span><span class="stat-val" id="cpu-peak">-- %</span></div>
+            <div class="stat-item"><span class="stat-label">Avg</span><span class="stat-val" id="cpu-avg">-- %</span></div>
+          </div>
+        </div>
+
+        <div class="metric-card ram" id="ram-card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <div class="card-icon">🗄️</div>
+              <div><div class="card-label">RAM Usage</div><div class="card-sub" id="ram-detail">-- / -- GB</div></div>
+            </div>
+            <span class="status-pill ram-pill" id="ram-status">Normal</span>
+          </div>
+          <div class="metric-value-wrap"><span class="metric-val" id="ram-value">--</span><span class="metric-unit">%</span></div>
+          <div class="progress-wrap"><div class="progress-bar ram-bar" id="ram-bar" style="width:0%"></div></div>
+          <div class="chart-wrap"><canvas id="ram-chart"></canvas></div>
+          <div class="stats-row">
+            <div class="stat-item"><span class="stat-label">Peak</span><span class="stat-val" id="ram-peak">-- %</span></div>
+            <div class="stat-item"><span class="stat-label">Avg</span><span class="stat-val" id="ram-avg">-- %</span></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- History panel -->
+      <div class="panel" style="margin-top:18px">
+        <div class="panel-head">
+          <span class="section-label">History</span>
+          <div class="tab-group">
+            <button class="tab-btn active" data-range="day">Day</button>
+            <button class="tab-btn" data-range="week">Week</button>
+            <button class="tab-btn" data-range="year">Year</button>
+            <button class="tab-btn" data-range="custom">Custom</button>
+          </div>
+        </div>
+
+        <!-- Custom date range row (hidden unless Custom tab active) -->
+        <div class="date-range-row" id="date-range-row">
+          <label class="date-label">From</label>
+          <input class="date-input" type="date" id="date-from"/>
+          <label class="date-label">To</label>
+          <input class="date-input" type="date" id="date-to"/>
+          <button class="date-apply" id="date-apply">Apply</button>
+          <span class="date-hint" id="date-hint"></span>
+        </div>
+
+        <div class="history-wrap">
+          <div class="panel-loading" id="history-loading">Loading…</div>
+          <canvas id="history-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ INSIGHTS ═══════════════════════════════════════ -->
+    <div class="view" id="view-insights">
+      <div class="view-header"><h2 class="view-title">Smart Insights</h2></div>
+      <div class="stats-grid">
+        <div class="stat-card cpu-c">
+          <div class="stat-card-label">CPU – 24 h avg</div>
+          <div class="stat-card-val" id="si-cpu-avg">-- %</div>
+          <div class="stat-card-row"><span>Min <b id="si-cpu-min">--</b>%</span><span>Max <b id="si-cpu-max">--</b>%</span></div>
+        </div>
+        <div class="stat-card ram-c">
+          <div class="stat-card-label">RAM – 24 h avg</div>
+          <div class="stat-card-val" id="si-ram-avg">-- %</div>
+          <div class="stat-card-row"><span>Min <b id="si-ram-min">--</b>%</span><span>Max <b id="si-ram-max">--</b>%</span></div>
+        </div>
+        <div class="stat-card neutral-c">
+          <div class="stat-card-label">Records (24 h)</div>
+          <div class="stat-card-val" id="si-records">--</div>
+          <div class="stat-card-row"><span>SQLite snapshots</span></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:18px;flex:1">
+        <div class="panel-head"><span class="section-label">Event Log</span></div>
+        <div class="event-log" id="event-log"><div class="event-empty">Monitoring… events will appear here.</div></div>
+      </div>
+    </div>
+
+    <!-- ═══ PROCESSES ═══════════════════════════════════════ -->
+    <div class="view" id="view-processes">
+      <div class="view-header"><h2 class="view-title">Top Processes</h2><span class="view-sub">Refreshes every 5 s</span></div>
+      <div class="proc-grid">
+        <div class="panel">
+          <div class="panel-head"><span class="section-label">🔥 Top CPU</span></div>
+          <table class="proc-table" id="cpu-proc-table">
+            <thead><tr><th>Process</th><th>PID</th><th>CPU %</th><th>RAM MB</th></tr></thead>
+            <tbody><tr><td colspan="4" class="proc-empty">Collecting data…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="section-label">🧠 Top RAM</span></div>
+          <table class="proc-table" id="ram-proc-table">
+            <thead><tr><th>Process</th><th>PID</th><th>RAM MB</th><th>CPU %</th></tr></thead>
+            <tbody><tr><td colspan="4" class="proc-empty">Collecting data…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ NETWORK ═══════════════════════════════════════ -->
+    <div class="view" id="view-network">
+      <div class="view-header"><h2 class="view-title">Network</h2><span class="view-sub" id="net-iface">Interface: —</span></div>
+      <div class="speed-row">
+        <div class="speed-card down-c"><div class="speed-icon">↓</div><div class="speed-val" id="net-rx">0 B/s</div><div class="speed-label">Download</div></div>
+        <div class="speed-card up-c"><div class="speed-icon">↑</div><div class="speed-val" id="net-tx">0 B/s</div><div class="speed-label">Upload</div></div>
+      </div>
+      <div class="panel" style="margin-top:18px;flex:1">
+        <div class="panel-head"><span class="section-label">Live Throughput</span></div>
+        <div class="chart-wrap-lg"><canvas id="net-chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ═══ DISK ═══════════════════════════════════════════ -->
+    <div class="view" id="view-disk">
+      <div class="view-header"><h2 class="view-title">Disk</h2><span class="view-sub" id="disk-mount">—</span></div>
+      <div class="panel">
+        <div class="disk-pct-wrap"><span class="disk-pct" id="disk-pct">-- %</span><span class="disk-label-sub" id="disk-detail">-- / -- GB</span></div>
+        <div class="progress-wrap" style="margin-top:12px"><div class="progress-bar disk-bar" id="disk-bar" style="width:0%"></div></div>
+      </div>
+      <div class="speed-row" style="margin-top:14px">
+        <div class="speed-card read-c"><div class="speed-icon">📖</div><div class="speed-val" id="disk-r">0 B/s</div><div class="speed-label">Read</div></div>
+        <div class="speed-card write-c"><div class="speed-icon">✏️</div><div class="speed-val" id="disk-w">0 B/s</div><div class="speed-label">Write</div></div>
+      </div>
+      <div class="panel" style="margin-top:18px;flex:1">
+        <div class="panel-head"><span class="section-label">I/O Activity</span></div>
+        <div class="chart-wrap-lg"><canvas id="disk-chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ═══ GPU ═══════════════════════════════════════════ -->
+    <div class="view" id="view-gpu">
+      <div class="view-header"><h2 class="view-title">GPU</h2><span class="view-sub" id="gpu-name">Detecting…</span></div>
+      <div class="gpu-grid">
+        <div class="panel gpu-stat-panel">
+          <div class="section-label" style="margin-bottom:12px">Utilisation</div>
+          <div class="gpu-big-val" id="gpu-usage">-- %</div>
+          <div class="progress-wrap" style="margin-top:12px"><div class="progress-bar gpu-bar" id="gpu-usage-bar" style="width:0%"></div></div>
+        </div>
+        <div class="panel gpu-stat-panel">
+          <div class="section-label" style="margin-bottom:12px">VRAM</div>
+          <div class="gpu-big-val" id="gpu-vram">-- %</div>
+          <div class="progress-wrap" style="margin-top:12px"><div class="progress-bar vram-bar" id="gpu-vram-bar" style="width:0%"></div></div>
+          <div class="gpu-sub" id="gpu-vram-detail">-- / -- MB</div>
+        </div>
+        <div class="panel gpu-stat-panel">
+          <div class="section-label" style="margin-bottom:12px">Temperature</div>
+          <div class="gpu-big-val" id="gpu-temp">-- °C</div>
+          <div class="gpu-sub">GPU core temp</div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:18px;flex:1">
+        <div class="panel-head"><span class="section-label">GPU Usage Over Time</span></div>
+        <div class="chart-wrap-lg"><canvas id="gpu-chart"></canvas></div>
+      </div>
+      <div class="gpu-unavail" id="gpu-unavail" style="display:none">ℹ️ Real-time GPU utilisation not available on this system.</div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>
